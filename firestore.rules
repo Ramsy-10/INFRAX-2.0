@@ -1,0 +1,2024 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net: Default-Deny Catch-All
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isGoogleSignedIn() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLockId(id) {
+      return id is string && id.size() >= 10 && id.size() <= 160 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCounterCode(code) {
+      return code is string && code in ['GD', 'SF', 'PD', 'WD', 'IQ', 'DB', 'VE'];
+    }
+
+    function isSafeRuleMediaUrl(url) {
+      return url is string
+        && url.size() <= 512
+        && (
+          url == ''
+          || url.matches('^https?://[^\\s]+$')
+          || url.matches('^/api/[a-zA-Z0-9_\\-./?=&]+$')
+          || url.matches('^/assets/[a-zA-Z0-9_\\-./?=&]+$')
+          || url.matches('^firestore-media://[a-zA-Z0-9_\\-]+$')
+        );
+    }
+
+    function isSafeFrameforwardMediaUrl(url) {
+      return url is string
+        && url.size() <= 512
+        && (
+          url == ''
+          || url.matches('^https?://[^\\s]+$')
+          || url.matches('^/api/[a-zA-Z0-9_\\-./?=&]+$')
+          || url.matches('^/assets/[a-zA-Z0-9_\\-./?=&]+$')
+          || url.matches('^/src/assets/images/[a-zA-Z0-9_\\-./]+$')
+          || url.matches('^frameforward-media://[a-zA-Z0-9_\\-]+$')
+        );
+    }
+
+    function isSafeSponsorMediaUrl(url) {
+      return url is string
+        && url.size() <= 512
+        && (
+          url == ''
+          || url.matches('^https?://[^\\s]+$')
+          || url.matches('^/api/[a-zA-Z0-9_\\-./?=&]+$')
+          || url.matches('^/assets/[a-zA-Z0-9_\\-./?=&]+$')
+          || url.matches('^sponsor-media://[a-zA-Z0-9_\\-]+$')
+        );
+    }
+
+    function isValidGoogleDriveFolderUrl(url) {
+      return url is string
+        && url.size() >= 25
+        && url.size() <= 512
+        && url.matches('^https://drive\\.google\\.com/(drive/(u/[0-9]+/)?folders/|folderview\\?id=|open\\?id=)[a-zA-Z0-9_\\-./?=&%]+$');
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && 'email' in request.auth.token
+        && request.auth.token.email is string
+        && request.auth.token.email.lower() == 'wijnelum@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin()
+        || (
+          isSignedIn()
+          && request.auth.token.email_verified == true
+          && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isValidSiteContent(data) {
+      return data.keys().hasAll([
+          'eventDate',
+          'eventDateDisplay',
+          'venue',
+          'announcement',
+          'registrationDeadlineText',
+          'sponsorInfo',
+          'contactEmail',
+          'contactPhone',
+          'shortFilmVotingFormUrl',
+          'shortFilmVotingDeadline',
+          'timelineMilestones',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'eventDate',
+          'eventDateDisplay',
+          'venue',
+          'announcement',
+          'registrationDeadlineText',
+          'sponsorInfo',
+          'contactEmail',
+          'contactPhone',
+          'shortFilmVotingFormUrl',
+          'shortFilmVotingDeadline',
+          'timelineMilestones',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.eventDate is string && data.eventDate.size() <= 64
+        && data.eventDateDisplay is string && data.eventDateDisplay.size() <= 80
+        && data.venue is string && data.venue.size() >= 1 && data.venue.size() <= 160
+        && data.announcement is string && data.announcement.size() <= 600
+        && data.registrationDeadlineText is string && data.registrationDeadlineText.size() <= 300
+        && data.sponsorInfo is string && data.sponsorInfo.size() <= 600
+        && data.contactEmail is string && data.contactEmail.size() <= 160
+        && data.contactPhone is string && data.contactPhone.size() <= 60
+        && data.shortFilmVotingFormUrl is string && data.shortFilmVotingFormUrl.size() <= 500
+        && data.shortFilmVotingDeadline is string && data.shortFilmVotingDeadline.size() <= 64
+        && data.timelineMilestones is list && data.timelineMilestones.size() <= 15
+        && (data.timelineMilestones.size() == 0 || data.timelineMilestones[0] is map)
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidCompetitionOptionalFields(data) {
+      return (!('theme' in data) || (data.theme is string && data.theme.size() <= 200))
+        && (!('competitionDates' in data) || (data.competitionDates is string && data.competitionDates.size() <= 200))
+        && (!('submissionDeadline' in data) || (data.submissionDeadline is string && data.submissionDeadline.size() <= 200))
+        && (!('softwareRequirements' in data) || (data.softwareRequirements is string && data.softwareRequirements.size() <= 300))
+        && (!('awards' in data) || (data.awards is string && data.awards.size() <= 300))
+        && (!('submissionMethod' in data) || (data.submissionMethod is string && data.submissionMethod.size() <= 200))
+        && (!('eligibilityNote' in data) || (data.eligibilityNote is string && data.eligibilityNote.size() <= 200));
+    }
+
+    function isValidCompetition(data) {
+      return data.keys().hasAll([
+          'id',
+          'slug',
+          'index',
+          'title',
+          'category',
+          'participationType',
+          'status',
+          'eligibleGrades',
+          'teamSize',
+          'schoolLimit',
+          'maxDuration',
+          'shortDescription',
+          'fullDescription',
+          'registrationProvider',
+          'registrationFormUrl',
+          'guidelinesDocId',
+          'guidelinesPdfUrl',
+          'rules',
+          'evaluationNotes',
+          'submissionNotice',
+          'deadlineNotice',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'slug',
+          'index',
+          'title',
+          'category',
+          'participationType',
+          'status',
+          'eligibleGrades',
+          'teamSize',
+          'schoolLimit',
+          'maxDuration',
+          'shortDescription',
+          'fullDescription',
+          'registrationProvider',
+          'registrationFormUrl',
+          'guidelinesDocId',
+          'guidelinesPdfUrl',
+          'rules',
+          'evaluationNotes',
+          'submissionNotice',
+          'deadlineNotice',
+          'theme',
+          'competitionDates',
+          'submissionDeadline',
+          'softwareRequirements',
+          'awards',
+          'submissionMethod',
+          'eligibilityNote',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.slug)
+        && data.index is string && data.index.size() >= 1 && data.index.size() <= 10
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.category in ['Intra-School', 'Inter-School', 'Intra-School & Inter-School']
+        && data.participationType in ['Individual', 'Team']
+        && data.status in ['Coming Soon', 'Open', 'Closed']
+        && data.eligibleGrades is string && data.eligibleGrades.size() <= 80
+        && data.teamSize is string && data.teamSize.size() <= 80
+        && data.schoolLimit is string && data.schoolLimit.size() <= 120
+        && data.maxDuration is string && data.maxDuration.size() <= 80
+        && data.shortDescription is string && data.shortDescription.size() >= 1 && data.shortDescription.size() <= 400
+        && data.fullDescription is string && data.fullDescription.size() >= 1 && data.fullDescription.size() <= 2000
+        && data.registrationProvider in ['InfraX Portal', 'Tally', 'Google Forms', 'External']
+        && data.registrationFormUrl is string && data.registrationFormUrl.size() <= 500
+        && data.guidelinesDocId is string && data.guidelinesDocId.size() <= 128
+        && data.guidelinesPdfUrl is string && data.guidelinesPdfUrl.size() <= 500
+        && data.rules is list && data.rules.size() <= 20
+        && (data.rules.size() == 0 || data.rules[0] is string)
+        && data.evaluationNotes is list && data.evaluationNotes.size() <= 10
+        && (data.evaluationNotes.size() == 0 || data.evaluationNotes[0] is string)
+        && data.submissionNotice is string && data.submissionNotice.size() <= 600
+        && data.deadlineNotice is string && data.deadlineNotice.size() <= 400
+        && isValidCompetitionOptionalFields(data)
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidDocumentMeta(data) {
+      return data.keys().hasAll([
+          'id',
+          'title',
+          'description',
+          'scope',
+          'competitionId',
+          'fileName',
+          'fileSize',
+          'mimeType',
+          'chunkCount',
+          'createdAt',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'title',
+          'description',
+          'scope',
+          'competitionId',
+          'fileName',
+          'fileSize',
+          'mimeType',
+          'chunkCount',
+          'createdAt',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.description is string && data.description.size() <= 500
+        && data.scope in ['competition', 'general']
+        && data.competitionId is string && data.competitionId.size() <= 128
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200
+        && data.fileSize is number && data.fileSize > 0 && data.fileSize <= 4194304
+        && data.mimeType == 'application/pdf'
+        && data.chunkCount is number && data.chunkCount >= 1 && data.chunkCount <= 10
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidDocumentChunk(data) {
+      return data.keys().hasAll(['documentId', 'index', 'data', 'updatedBy'])
+        && data.keys().hasOnly(['documentId', 'index', 'data', 'updatedBy'])
+        && isValidId(data.documentId)
+        && data.index is number && data.index >= 0 && data.index <= 9
+        && data.data is string && data.data.size() >= 1 && data.data.size() <= 750000
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'createdAt'])
+        && data.keys().hasOnly(['email', 'createdAt'])
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.createdAt is timestamp;
+    }
+
+    function isValidSchool(data) {
+      return data.keys().hasAll([
+          'id',
+          'name',
+          'normalizedName',
+          'isActive',
+          'isHostSchool',
+          'displayOrder',
+          'createdAt',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'name',
+          'normalizedName',
+          'isActive',
+          'isHostSchool',
+          'displayOrder',
+          'logoUrl',
+          'createdAt',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 140
+        && data.normalizedName is string && data.normalizedName.size() >= 2 && data.normalizedName.size() <= 140
+        && data.isActive is bool
+        && data.isHostSchool is bool
+        && data.displayOrder is number && data.displayOrder >= 0 && data.displayOrder <= 1000
+        && (
+          !('logoUrl' in data)
+          || (
+            data.logoUrl is string
+            && data.logoUrl.size() <= 512
+            && (
+              data.logoUrl == ''
+              || data.logoUrl.matches('^/api/schools/[a-zA-Z0-9_\\-]+/logo(\\?[a-zA-Z0-9_=&\\-]+)?$')
+              || data.logoUrl.matches('^firestore-media://[a-zA-Z0-9_\\-]+$')
+            )
+          )
+        )
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128;
+    }
+
+    function isValidRegistrationCounter(data) {
+      return data.keys().hasAll(['code', 'competitionId', 'nextNumber', 'lastRegistrationId', 'updatedAt'])
+        && data.keys().hasOnly(['code', 'competitionId', 'nextNumber', 'allocatedNumbers', 'lastRegistrationId', 'updatedAt'])
+        && isValidCounterCode(data.code)
+        && isValidId(data.competitionId)
+        && data.nextNumber is number && data.nextNumber >= 1 && data.nextNumber <= 999999
+        && (!('allocatedNumbers' in data) || (data.allocatedNumbers is list && data.allocatedNumbers.size() <= 1000))
+        && isValidId(data.lastRegistrationId)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRegistrationLock(data) {
+      return data.keys().hasAll(['lockType', 'competitionId', 'schoolId', 'registrationId', 'createdAt'])
+        && data.keys().hasOnly(['lockType', 'competitionId', 'schoolId', 'registrationId', 'createdAt'])
+        && data.lockType in ['school_limit', 'participant_comp']
+        && isValidId(data.competitionId)
+        && isValidId(data.schoolId)
+        && isValidId(data.registrationId)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTeacherInCharge(tic) {
+      return tic is map
+        && tic.keys().hasAll(['name', 'phone', 'email'])
+        && tic.keys().hasOnly(['name', 'phone', 'email'])
+        && tic.name is string && tic.name.size() <= 120
+        && tic.phone is string && tic.phone.size() <= 30
+        && tic.email is string && tic.email.size() <= 160;
+    }
+
+    function isValidTeamMembers(members) {
+      return members is list
+        && members.size() <= 10
+        && (
+          members.size() == 0
+          || members[0] is map
+        );
+    }
+
+    function isValidCompetitionEligibility(data) {
+      return (
+        data.competitionId == 'graphic-design'
+          && data.competitionCode == 'GD'
+          && data.participationType == 'Individual'
+          && data.participantGrade >= 9 && data.participantGrade <= 13
+          && data.teamMembers.size() == 0
+      ) || (
+        data.competitionId == 'presentation-design'
+          && data.competitionCode == 'PD'
+          && data.registrationCategory == 'Intra-School'
+          && data.participationType == 'Individual'
+          && data.participantGrade >= 8 && data.participantGrade <= 13
+          && data.teamMembers.size() == 0
+      ) || (
+        data.competitionId == 'web-design'
+          && data.competitionCode == 'WD'
+          && data.registrationCategory == 'Intra-School'
+          && data.participationType == 'Individual'
+          && data.participantGrade >= 8 && data.participantGrade <= 13
+          && data.teamMembers.size() == 0
+      ) || (
+        data.competitionId == 'video-editing'
+          && data.competitionCode == 'VE'
+          && data.registrationCategory == 'Intra-School'
+          && data.participationType == 'Individual'
+          && data.participantGrade >= 8 && data.participantGrade <= 13
+          && data.teamMembers.size() == 0
+      ) || (
+        data.competitionId == 'short-film'
+          && data.competitionCode == 'SF'
+          && data.registrationCategory == 'Inter-School'
+          && data.participationType == 'Team'
+          && data.teamName.size() >= 2
+          && data.teamMembers.size() >= 1 && data.teamMembers.size() <= 10
+          && data.participantGrade >= 8 && data.participantGrade <= 13
+      ) || (
+        data.competitionId == 'ict-quiz'
+          && data.competitionCode == 'IQ'
+          && data.registrationCategory == 'Inter-School'
+          && data.participationType == 'Team'
+          && data.teamName.size() >= 2
+          && data.teamMembers.size() == 5
+          && data.participantGrade >= 12 && data.participantGrade <= 13
+          && data.teacherInCharge.name.size() >= 2
+      ) || (
+        data.competitionId == 'debate'
+          && data.competitionCode == 'DB'
+          && data.registrationCategory == 'Inter-School'
+          && data.participationType == 'Team'
+          && data.teamName.size() >= 2
+          && data.teamMembers.size() == 5
+          && data.participantGrade >= 8 && data.participantGrade <= 13
+          && data.teacherInCharge.name.size() >= 2
+      );
+    }
+
+    function isValidNewRegistrationCode(code, competitionCode) {
+      return code is string
+        && code.size() >= 4
+        && code.size() <= 32
+        && code.matches('^(GD|SF|PD|WD|IQ|DB|VE) [1-9][0-9]*$')
+        && code.split(' ')[0] == competitionCode;
+    }
+
+    function isValidLegacyRegistrationCode(code, competitionCode) {
+      return code is string
+        && code.size() >= 12
+        && code.size() <= 32
+        && code.matches('^IX27-(GD|SF|PD|WD|IQ|DB|VE)-[0-9]{4,}$')
+        && code.split('-')[1] == competitionCode;
+    }
+
+    function isValidRegistrationOptionalFields(data) {
+      return (!('ownerUid' in data) || isValidId(data.ownerUid))
+        && (!('emailLockId' in data) || isValidLockId(data.emailLockId))
+        && (!('schoolLockId' in data) || isValidLockId(data.schoolLockId))
+        && (!('reviewedBy' in data) || (data.reviewedBy is string && data.reviewedBy.size() <= 160))
+        && (!('reviewedAt' in data) || data.reviewedAt is timestamp)
+        && (!('reviewNotes' in data) || (data.reviewNotes is string && data.reviewNotes.size() <= 400));
+    }
+
+    function isValidRegistration(data) {
+      return data.keys().hasAll([
+          'id',
+          'registrationCode',
+          'competitionId',
+          'competitionSlug',
+          'competitionTitle',
+          'competitionCode',
+          'registrationCategory',
+          'participationType',
+          'schoolId',
+          'schoolName',
+          'participantName',
+          'participantEmail',
+          'participantGrade',
+          'participantPhone',
+          'teamName',
+          'teamMembers',
+          'teacherInCharge',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'registrationCode',
+          'competitionId',
+          'competitionSlug',
+          'competitionTitle',
+          'competitionCode',
+          'registrationCategory',
+          'participationType',
+          'schoolId',
+          'schoolName',
+          'participantName',
+          'participantEmail',
+          'participantGrade',
+          'participantPhone',
+          'teamName',
+          'teamMembers',
+          'teacherInCharge',
+          'status',
+          'ownerUid',
+          'emailLockId',
+          'schoolLockId',
+          'reviewedBy',
+          'reviewedAt',
+          'reviewNotes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidCounterCode(data.competitionCode)
+        && (
+          isValidNewRegistrationCode(data.registrationCode, data.competitionCode)
+          || isValidLegacyRegistrationCode(data.registrationCode, data.competitionCode)
+        )
+        && data.competitionId in ['graphic-design', 'short-film', 'presentation-design', 'web-design', 'ict-quiz', 'debate', 'video-editing']
+        && isValidId(data.competitionSlug)
+        && data.competitionTitle is string && data.competitionTitle.size() >= 1 && data.competitionTitle.size() <= 120
+        && data.registrationCategory in ['Intra-School', 'Inter-School']
+        && data.participationType in ['Individual', 'Team']
+        && isValidId(data.schoolId)
+        && data.schoolName is string && data.schoolName.size() >= 2 && data.schoolName.size() <= 140
+        && data.participantName is string && data.participantName.size() >= 2 && data.participantName.size() <= 120
+        && data.participantEmail is string && data.participantEmail.size() >= 5 && data.participantEmail.size() <= 160
+        && data.participantEmail.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && data.participantGrade is number && data.participantGrade >= 8 && data.participantGrade <= 13
+        && data.participantPhone is string && data.participantPhone.size() >= 7 && data.participantPhone.size() <= 30
+        && data.teamName is string && data.teamName.size() <= 120
+        && isValidTeamMembers(data.teamMembers)
+        && isValidTeacherInCharge(data.teacherInCharge)
+        && data.status in ['Pending Verification', 'Verified', 'Rejected', 'Cancelled']
+        && isValidCompetitionEligibility(data)
+        && isValidRegistrationOptionalFields(data)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEmailDeliveryStatus(data) {
+      return data.keys().hasAll([
+          'registrationId',
+          'status',
+          'provider',
+          'errorSummary',
+          'attempts',
+          'lastAttemptAt'
+        ])
+        && data.keys().hasOnly([
+          'registrationId',
+          'status',
+          'provider',
+          'errorSummary',
+          'attempts',
+          'lastAttemptAt'
+        ])
+        && isValidId(data.registrationId)
+        && data.status in ['Sent', 'Failed', 'Not Configured']
+        && data.provider in ['resend', 'smtp', 'none']
+        && data.errorSummary is string && data.errorSummary.size() <= 400
+        && data.attempts is number && data.attempts >= 1 && data.attempts <= 50
+        && data.lastAttemptAt is timestamp;
+    }
+
+    function isValidShortFilmVoterLock(data) {
+      return data.keys().hasAll(['uid', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'createdAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.createdAt is timestamp;
+    }
+
+    function isValidShortFilmVote(data) {
+      return data.keys().hasAll(['uid', 'maskedEmail', 'filmId', 'filmTitle', 'schoolName', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'maskedEmail', 'filmId', 'filmTitle', 'schoolName', 'createdAt'])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && data.maskedEmail is string && data.maskedEmail.size() >= 3 && data.maskedEmail.size() <= 160
+        && isValidId(data.filmId)
+        && data.filmTitle is string && data.filmTitle.size() >= 1 && data.filmTitle.size() <= 140
+        && data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 140
+        && data.createdAt is timestamp;
+    }
+
+    function isValidVotingConfig(data) {
+      return data.keys().hasAll([
+          'isOpen',
+          'manualPaused',
+          'opensAt',
+          'closesAt',
+          'eligibilityMode',
+          'themeLabel',
+          'themeTitle',
+          'themeAccentColor',
+          'themeSurfaceColor',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'isOpen',
+          'manualPaused',
+          'opensAt',
+          'closesAt',
+          'eligibilityMode',
+          'themeLabel',
+          'themeTitle',
+          'themeAccentColor',
+          'themeSurfaceColor',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.isOpen is bool
+        && data.manualPaused is bool
+        && data.opensAt is string && data.opensAt.size() <= 64
+        && data.closesAt is string && data.closesAt.size() <= 64
+        && data.eligibilityMode in ['invited_school', 'both', 'approved_list', 'invitation_code']
+        && data.themeLabel is string && data.themeLabel.size() >= 1 && data.themeLabel.size() <= 100
+        && data.themeTitle is string && data.themeTitle.size() >= 1 && data.themeTitle.size() <= 140
+        && data.themeAccentColor is string && data.themeAccentColor.size() == 7 && data.themeAccentColor.matches('^#[0-9A-Fa-f]{6}$')
+        && data.themeSurfaceColor is string && data.themeSurfaceColor.size() == 7 && data.themeSurfaceColor.matches('^#[0-9A-Fa-f]{6}$')
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy);
+    }
+
+    function isValidVotingFilm(data) {
+      return data.keys().hasAll([
+          'id',
+          'schoolName',
+          'schoolLogoUrl',
+          'title',
+          'description',
+          'thumbnailUrl',
+          'videoUrl',
+          'enabled',
+          'displayOrder',
+          'createdAt',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'schoolName',
+          'schoolLogoUrl',
+          'title',
+          'description',
+          'thumbnailUrl',
+          'videoUrl',
+          'enabled',
+          'displayOrder',
+          'createdAt',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isValidId(data.id)
+        && data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 140
+        && isSafeRuleMediaUrl(data.schoolLogoUrl)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.description is string && data.description.size() <= 500
+        && isSafeRuleMediaUrl(data.thumbnailUrl)
+        && isSafeRuleMediaUrl(data.videoUrl)
+        && data.enabled is bool
+        && data.displayOrder is number && data.displayOrder >= 0 && data.displayOrder <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy);
+    }
+
+    function isValidVotingFilmScore(data) {
+      return data.keys().hasAll(['filmId', 'judgesScore', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['filmId', 'judgesScore', 'updatedAt', 'updatedBy'])
+        && isValidId(data.filmId)
+        && data.judgesScore is number && data.judgesScore >= 0 && data.judgesScore <= 100
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy);
+    }
+
+    function isValidVotingSchool(data) {
+      return data.keys().hasAll([
+          'id',
+          'schoolName',
+          'normalizedName',
+          'logoUrl',
+          'isEligible',
+          'createdAt',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'schoolName',
+          'normalizedName',
+          'logoUrl',
+          'isEligible',
+          'createdAt',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isValidId(data.id)
+        && data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 140
+        && data.normalizedName is string && data.normalizedName.size() >= 1 && data.normalizedName.size() <= 140
+        && isSafeRuleMediaUrl(data.logoUrl)
+        && data.isEligible is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy);
+    }
+
+    function isValidVotingMedia(data) {
+      return data.keys().hasAll([
+          'id',
+          'kind',
+          'ownerId',
+          'mimeType',
+          'dataUrl',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'kind',
+          'ownerId',
+          'mimeType',
+          'dataUrl',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isValidId(data.id)
+        && data.kind in ['thumbnail', 'school_logo']
+        && isValidId(data.ownerId)
+        && data.mimeType in ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml']
+        && data.dataUrl is string
+        && data.dataUrl.size() >= 10
+        && data.dataUrl.size() <= 750000
+        && data.dataUrl.matches('^data:image/(jpeg|png|webp|svg\\+xml);base64,[A-Za-z0-9+/=]+$')
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy);
+    }
+
+    function isValidFrameforwardConfig(data) {
+      return data.keys().hasAll([
+          'projectName',
+          'tagline',
+          'description',
+          'coverImageUrl',
+          'introText',
+          'instructions',
+          'contactDetails',
+          'submissionOpenDate',
+          'submissionDeadline',
+          'firstWorkshopDate',
+          'workshopSummary',
+          'maxPhotographs',
+          'eligibleGrades',
+          'visibility',
+          'submissionStatus',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'projectName',
+          'tagline',
+          'description',
+          'coverImageUrl',
+          'introText',
+          'instructions',
+          'contactDetails',
+          'submissionOpenDate',
+          'submissionDeadline',
+          'firstWorkshopDate',
+          'workshopSummary',
+          'maxPhotographs',
+          'eligibleGrades',
+          'visibility',
+          'submissionStatus',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.projectName is string && data.projectName.size() >= 2 && data.projectName.size() <= 80
+        && data.tagline is string && data.tagline.size() <= 160
+        && data.description is string && data.description.size() <= 800
+        && isSafeFrameforwardMediaUrl(data.coverImageUrl)
+        && data.introText is string && data.introText.size() <= 1200
+        && data.instructions is string && data.instructions.size() <= 1200
+        && data.contactDetails is string && data.contactDetails.size() <= 400
+        && data.submissionOpenDate is string && data.submissionOpenDate.size() <= 80
+        && data.submissionDeadline is string && data.submissionDeadline.size() <= 80
+        && data.firstWorkshopDate is string && data.firstWorkshopDate.size() <= 80
+        && data.workshopSummary is string && data.workshopSummary.size() <= 500
+        && data.maxPhotographs is int && data.maxPhotographs >= 1 && data.maxPhotographs <= 10
+        && data.eligibleGrades is string && data.eligibleGrades.size() <= 120
+        && data.visibility in ['published', 'hidden']
+        && data.submissionStatus in ['open', 'closed']
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy);
+    }
+
+    function isValidFrameforwardCounter(data) {
+      return data.keys().hasAll(['year', 'lastSequence', 'lastSubmissionId', 'lastReferenceCode', 'updatedAt'])
+        && data.keys().hasOnly(['year', 'lastSequence', 'lastSubmissionId', 'lastReferenceCode', 'updatedAt'])
+        && data.year == '2027'
+        && data.lastSequence is int && data.lastSequence >= 1 && data.lastSequence <= 999999
+        && isValidId(data.lastSubmissionId)
+        && data.lastReferenceCode is string && data.lastReferenceCode.size() >= 12 && data.lastReferenceCode.size() <= 24
+        && data.lastReferenceCode.matches('^FF-2027-[0-9]{4,}$')
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFrameforwardSubmissionOptional(data) {
+      return (!('reviewerNotes' in data) || (data.reviewerNotes is string && data.reviewerNotes.size() <= 1000))
+        && (!('reviewedBy' in data) || (data.reviewedBy is string && data.reviewedBy.size() <= 160))
+        && (!('reviewedAt' in data) || data.reviewedAt is timestamp);
+    }
+
+    function isValidFrameforwardSubmission(data) {
+      return data.keys().hasAll([
+          'id',
+          'referenceCode',
+          'fullName',
+          'grade',
+          'schoolName',
+          'contactNumber',
+          'email',
+          'driveFolderUrl',
+          'photoDescription',
+          'confirmedOriginal',
+          'confirmedPermission',
+          'status',
+          'submittedAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'referenceCode',
+          'fullName',
+          'grade',
+          'schoolName',
+          'contactNumber',
+          'email',
+          'driveFolderUrl',
+          'photoDescription',
+          'confirmedOriginal',
+          'confirmedPermission',
+          'status',
+          'reviewerNotes',
+          'reviewedBy',
+          'reviewedAt',
+          'submittedAt',
+          'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.referenceCode is string && data.referenceCode.size() >= 12 && data.referenceCode.size() <= 24
+        && data.referenceCode.matches('^FF-2027-[0-9]{4,}$')
+        && data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 120
+        && data.grade is int && data.grade >= 8 && data.grade <= 13
+        && data.schoolName == 'Bandaranayaka Maha Vidyalaya – Kegalle'
+        && data.contactNumber is string && data.contactNumber.size() >= 7 && data.contactNumber.size() <= 30
+        && data.email is string && data.email.size() <= 160
+        && (data.email == '' || data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$'))
+        && isValidGoogleDriveFolderUrl(data.driveFolderUrl)
+        && data.photoDescription is string && data.photoDescription.size() <= 600
+        && data.confirmedOriginal is bool && data.confirmedOriginal == true
+        && data.confirmedPermission is bool && data.confirmedPermission == true
+        && data.status in ['Received', 'Under Review', 'Shortlisted', 'Selected', 'Not Selected']
+        && isValidFrameforwardSubmissionOptional(data)
+        && data.submittedAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidFrameforwardWorkshop(data) {
+      return data.keys().hasAll([
+          'id',
+          'title',
+          'description',
+          'workshopDate',
+          'startTime',
+          'endTime',
+          'venue',
+          'imageUrl',
+          'instructor',
+          'capacity',
+          'status',
+          'additionalInstructions',
+          'displayOrder',
+          'createdAt',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'title',
+          'description',
+          'workshopDate',
+          'startTime',
+          'endTime',
+          'venue',
+          'imageUrl',
+          'instructor',
+          'capacity',
+          'status',
+          'additionalInstructions',
+          'displayOrder',
+          'createdAt',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 140
+        && data.description is string && data.description.size() <= 1200
+        && data.workshopDate is string && data.workshopDate.size() >= 2 && data.workshopDate.size() <= 80
+        && data.startTime is string && data.startTime.size() <= 40
+        && data.endTime is string && data.endTime.size() <= 40
+        && data.venue is string && data.venue.size() >= 2 && data.venue.size() <= 160
+        && isSafeFrameforwardMediaUrl(data.imageUrl)
+        && data.instructor is string && data.instructor.size() <= 120
+        && data.capacity is int && data.capacity >= 0 && data.capacity <= 5000
+        && data.status in ['Upcoming', 'Ongoing', 'Completed', 'Archived']
+        && data.additionalInstructions is string && data.additionalInstructions.size() <= 800
+        && data.displayOrder is int && data.displayOrder >= 0 && data.displayOrder <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy);
+    }
+
+    function isValidFrameforwardParticipation(data) {
+      return data.keys().hasAll([
+          'id',
+          'workshopId',
+          'submissionId',
+          'referenceCode',
+          'studentName',
+          'grade',
+          'contactNumber',
+          'email',
+          'assignmentStatus',
+          'attendanceStatus',
+          'notes',
+          'assignedAt',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'workshopId',
+          'submissionId',
+          'referenceCode',
+          'studentName',
+          'grade',
+          'contactNumber',
+          'email',
+          'assignmentStatus',
+          'attendanceStatus',
+          'notes',
+          'assignedAt',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.workshopId)
+        && isValidId(data.submissionId)
+        && data.referenceCode is string && data.referenceCode.size() >= 12 && data.referenceCode.size() <= 24
+        && data.referenceCode.matches('^FF-2027-[0-9]{4,}$')
+        && data.studentName is string && data.studentName.size() >= 2 && data.studentName.size() <= 120
+        && data.grade is int && data.grade >= 8 && data.grade <= 13
+        && data.contactNumber is string && data.contactNumber.size() >= 7 && data.contactNumber.size() <= 30
+        && data.email is string && data.email.size() <= 160
+        && data.assignmentStatus in ['Assigned', 'Confirmed', 'Waitlisted', 'Removed']
+        && data.attendanceStatus in ['Pending', 'Present', 'Absent', 'Excused']
+        && data.notes is string && data.notes.size() <= 500
+        && data.assignedAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy);
+    }
+
+    function isValidFrameforwardMedia(data) {
+      return data.keys().hasAll([
+          'id',
+          'kind',
+          'ownerId',
+          'mimeType',
+          'dataUrl',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'kind',
+          'ownerId',
+          'mimeType',
+          'dataUrl',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isValidId(data.id)
+        && data.kind in ['cover', 'workshop']
+        && isValidId(data.ownerId)
+        && data.mimeType in ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml']
+        && data.dataUrl is string
+        && data.dataUrl.size() >= 10
+        && data.dataUrl.size() <= 750000
+        && data.dataUrl.matches('^data:image/(jpeg|png|webp|svg\\+xml);base64,[A-Za-z0-9+/=]+$')
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy);
+    }
+
+    function isValidSponsorConfig(data) {
+      return data.keys().hasAll([
+          'sectionEnabled',
+          'sectionKicker',
+          'sectionTitle',
+          'sectionSubtitle',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'sectionEnabled',
+          'sectionKicker',
+          'sectionTitle',
+          'sectionSubtitle',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.sectionEnabled is bool
+        && data.sectionKicker is string && data.sectionKicker.size() >= 1 && data.sectionKicker.size() <= 80
+        && data.sectionTitle is string && data.sectionTitle.size() >= 1 && data.sectionTitle.size() <= 140
+        && data.sectionSubtitle is string && data.sectionSubtitle.size() <= 300
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy);
+    }
+
+    function isValidSponsorRecord(data) {
+      return data.keys().hasAll([
+          'id',
+          'name',
+          'category',
+          'tier',
+          'isMainSponsor',
+          'logoType',
+          'logoSymbol',
+          'logoUrl',
+          'logoSurface',
+          'websiteUrl',
+          'description',
+          'displayOrder',
+          'show',
+          'status',
+          'publicVisible',
+          'createdAt',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'name',
+          'category',
+          'tier',
+          'isMainSponsor',
+          'logoType',
+          'logoSymbol',
+          'logoUrl',
+          'logoSurface',
+          'websiteUrl',
+          'description',
+          'displayOrder',
+          'show',
+          'status',
+          'publicVisible',
+          'createdAt',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && data.tier in ['main', 'partner']
+        && data.isMainSponsor is bool
+        && data.logoType in ['symbol', 'image']
+        && data.logoSymbol is string && data.logoSymbol.size() <= 40
+        && isSafeSponsorMediaUrl(data.logoUrl)
+        && data.logoSurface in ['dark', 'light']
+        && data.websiteUrl is string && data.websiteUrl.size() <= 512 && (data.websiteUrl == '' || data.websiteUrl.matches('^https?://[^\\s]+$'))
+        && data.description is string && data.description.size() <= 500
+        && data.displayOrder is int && data.displayOrder >= 0 && data.displayOrder <= 1000
+        && data.show is bool
+        && data.status in ['published', 'draft']
+        && data.publicVisible is bool
+        && data.publicVisible == (data.show == true && data.status == 'published')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy);
+    }
+
+    function isValidSponsorMedia(data) {
+      return data.keys().hasAll([
+          'id',
+          'ownerId',
+          'mimeType',
+          'dataUrl',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'ownerId',
+          'mimeType',
+          'dataUrl',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && data.mimeType in ['image/jpeg', 'image/png', 'image/webp', 'image/svg+xml']
+        && data.dataUrl is string
+        && data.dataUrl.size() >= 10
+        && data.dataUrl.size() <= 750000
+        && data.dataUrl.matches('^data:image/(jpeg|png|webp|svg\\+xml);base64,[A-Za-z0-9+/=]+$')
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy);
+    }
+
+    function isValidContactUrl(url) {
+      return url is string
+        && url.size() <= 300
+        && (url == '' || url.matches('^https?://[^\\s]+$'));
+    }
+
+    function isValidContactConfig(data) {
+      return data.keys().hasAll([
+          'pageHeading',
+          'introDescription',
+          'contactSectionHeading',
+          'institutionName',
+          'institutionDescription',
+          'institutionLocation',
+          'emailAddress',
+          'instagramUrl',
+          'facebookUrl',
+          'whatsappUrl',
+          'youtubeUrl',
+          'ticName',
+          'ticDesignation',
+          'ticEmail',
+          'showEmail',
+          'showInstagram',
+          'showFacebook',
+          'showWhatsapp',
+          'showYoutube',
+          'showTic',
+          'committeeMembers',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'pageHeading',
+          'introDescription',
+          'contactSectionHeading',
+          'institutionName',
+          'institutionDescription',
+          'institutionLocation',
+          'emailAddress',
+          'instagramUrl',
+          'facebookUrl',
+          'whatsappUrl',
+          'youtubeUrl',
+          'ticName',
+          'ticDesignation',
+          'ticEmail',
+          'showEmail',
+          'showInstagram',
+          'showFacebook',
+          'showWhatsapp',
+          'showYoutube',
+          'showTic',
+          'committeeMembers',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && data.pageHeading is string && data.pageHeading.size() >= 1 && data.pageHeading.size() <= 100
+        && data.introDescription is string && data.introDescription.size() <= 500
+        && data.contactSectionHeading is string && data.contactSectionHeading.size() >= 1 && data.contactSectionHeading.size() <= 100
+        && data.institutionName is string && data.institutionName.size() >= 1 && data.institutionName.size() <= 150
+        && data.institutionDescription is string && data.institutionDescription.size() <= 250
+        && data.institutionLocation is string && data.institutionLocation.size() >= 1 && data.institutionLocation.size() <= 100
+        && data.emailAddress is string && data.emailAddress.size() <= 120
+        && isValidContactUrl(data.instagramUrl)
+        && isValidContactUrl(data.facebookUrl)
+        && isValidContactUrl(data.whatsappUrl)
+        && isValidContactUrl(data.youtubeUrl)
+        && data.ticName is string && data.ticName.size() <= 150
+        && data.ticDesignation is string && data.ticDesignation.size() <= 150
+        && data.ticEmail is string && data.ticEmail.size() <= 120
+        && data.showEmail is bool
+        && data.showInstagram is bool
+        && data.showFacebook is bool
+        && data.showWhatsapp is bool
+        && data.showYoutube is bool
+        && data.showTic is bool
+        && data.committeeMembers is list && data.committeeMembers.size() <= 20
+        && (data.committeeMembers.size() == 0 || data.committeeMembers[0] is map)
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && isValidId(data.updatedBy);
+    }
+
+    // Publicly readable site configuration; admin-only writes
+    match /site_content/{docId} {
+      allow get: if isValidId(docId) && docId == 'main';
+      allow list: if false;
+      allow create: if isValidId(docId) && docId == 'main'
+        && isValidSiteContent(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(docId) && docId == 'main'
+        && isValidSiteContent(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'eventDate',
+          'eventDateDisplay',
+          'venue',
+          'announcement',
+          'registrationDeadlineText',
+          'sponsorInfo',
+          'contactEmail',
+          'contactPhone',
+          'shortFilmVotingFormUrl',
+          'shortFilmVotingDeadline',
+          'timelineMilestones',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    // Publicly readable competitions; admin-only writes
+    match /competitions/{competitionId} {
+      allow get: if isValidId(competitionId);
+      allow list: if true;
+      allow create: if isValidId(competitionId)
+        && isValidCompetition(incoming())
+        && incoming().id == competitionId
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(competitionId)
+        && isValidCompetition(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'slug',
+          'index',
+          'title',
+          'category',
+          'participationType',
+          'status',
+          'eligibleGrades',
+          'teamSize',
+          'schoolLimit',
+          'maxDuration',
+          'shortDescription',
+          'fullDescription',
+          'registrationProvider',
+          'registrationFormUrl',
+          'guidelinesDocId',
+          'guidelinesPdfUrl',
+          'rules',
+          'evaluationNotes',
+          'submissionNotice',
+          'deadlineNotice',
+          'theme',
+          'competitionDates',
+          'submissionDeadline',
+          'softwareRequirements',
+          'awards',
+          'submissionMethod',
+          'eligibilityNote',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(competitionId) && isAdmin();
+    }
+
+    // Publicly readable PDF document metadata; admin-only writes
+    match /documents/{docId} {
+      allow get: if isValidId(docId);
+      allow list: if true;
+      allow create: if isValidId(docId)
+        && isValidDocumentMeta(incoming())
+        && incoming().id == docId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(docId)
+        && isValidDocumentMeta(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'description',
+          'scope',
+          'competitionId',
+          'fileName',
+          'fileSize',
+          'mimeType',
+          'chunkCount',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(docId) && isAdmin();
+    }
+
+    // Publicly readable deterministic PDF chunks; admin-only atomic writes
+    match /document_chunks/{chunkId} {
+      allow get: if isValidId(chunkId);
+      allow list: if false;
+      allow create: if isValidId(chunkId)
+        && isValidDocumentChunk(incoming())
+        && isAdmin()
+        && existsAfter(/databases/$(database)/documents/documents/$(incoming().documentId));
+      allow update: if isValidId(chunkId)
+        && isValidDocumentChunk(incoming())
+        && incoming().documentId == existing().documentId
+        && incoming().diff(existing()).affectedKeys().hasOnly(['index', 'data', 'updatedBy'])
+        && isAdmin()
+        && existsAfter(/databases/$(database)/documents/documents/$(incoming().documentId));
+      allow delete: if isValidId(chunkId) && isAdmin();
+    }
+
+    // Strictly private admin registry
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && ((isSignedIn() && request.auth.uid == uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid)
+        && isValidAdminUser(incoming())
+        && incoming().createdAt == request.time
+        && isAdmin();
+      allow update: if false;
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // School directory: public reads of active schools (no PII); admin writes
+    match /schools/{schoolId} {
+      allow get: if isValidId(schoolId);
+      allow list: if resource.data.isActive == true || isAdmin();
+      allow create: if isValidId(schoolId)
+        && isValidSchool(incoming())
+        && incoming().id == schoolId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(schoolId)
+        && isValidSchool(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'normalizedName',
+          'isActive',
+          'isHostSchool',
+          'displayOrder',
+          'logoUrl',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(schoolId) && isAdmin();
+    }
+
+    // Atomic per-competition counters (zero PII) coupled to registration creation or admin reconciliation
+    match /registration_counters/{counterCode} {
+      allow get: if isValidCounterCode(counterCode);
+      allow list: if isAdmin();
+      allow create: if isValidCounterCode(counterCode)
+        && isValidRegistrationCounter(incoming())
+        && incoming().code == counterCode
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || existsAfter(/databases/$(database)/documents/registrations/$(incoming().lastRegistrationId))
+        );
+      allow update: if isValidCounterCode(counterCode)
+        && isValidRegistrationCounter(incoming())
+        && incoming().code == existing().code
+        && incoming().competitionId == existing().competitionId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'nextNumber',
+          'allocatedNumbers',
+          'lastRegistrationId',
+          'updatedAt'
+        ])
+        && (
+          isAdmin()
+          || existsAfter(/databases/$(database)/documents/registrations/$(incoming().lastRegistrationId))
+        );
+      allow delete: if isValidCounterCode(counterCode) && isAdmin();
+    }
+
+    // PII-free uniqueness locks coupled to registration creation; admin can release on reject/cancel
+    match /registration_locks/{lockKey} {
+      allow get: if isValidLockId(lockKey);
+      allow list: if isAdmin();
+      allow create: if isValidLockId(lockKey)
+        && isValidRegistrationLock(incoming())
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/registrations/$(incoming().registrationId));
+      allow update: if false;
+      allow delete: if isValidLockId(lockKey) && isAdmin();
+    }
+
+    // Private student/team registrations: public creates with strict validation; admin reads/updates/deletes
+    match /registrations/{registrationId} {
+      allow get: if isValidId(registrationId)
+        && (
+          isAdmin()
+          || (
+            isSignedIn()
+            && request.auth.token.email_verified == true
+            && resource.data.ownerUid == request.auth.uid
+          )
+        );
+      allow list: if isAdmin();
+      allow create: if isValidId(registrationId)
+        && isValidRegistration(incoming())
+        && isValidNewRegistrationCode(incoming().registrationCode, incoming().competitionCode)
+        && incoming().id == registrationId
+        && incoming().status == 'Pending Verification'
+        && (!('ownerUid' in incoming()) || (isSignedIn() && incoming().ownerUid == request.auth.uid))
+        && !('reviewedBy' in incoming())
+        && !('reviewedAt' in incoming())
+        && !('reviewNotes' in incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && get(/databases/$(database)/documents/schools/$(incoming().schoolId)).data.isActive == true
+        && existsAfter(/databases/$(database)/documents/registration_counters/$(incoming().competitionCode))
+        && ('emailLockId' in incoming())
+        && isValidLockId(incoming().emailLockId)
+        && existsAfter(/databases/$(database)/documents/registration_locks/$(incoming().emailLockId))
+        && (
+          !(incoming().competitionId in ['short-film', 'ict-quiz', 'debate'])
+          || (
+            ('schoolLockId' in incoming())
+            && isValidLockId(incoming().schoolLockId)
+            && existsAfter(/databases/$(database)/documents/registration_locks/$(incoming().schoolLockId))
+          )
+        );
+      allow update: if isValidId(registrationId)
+        && isValidRegistration(incoming())
+        && incoming().id == existing().id
+        && incoming().competitionId == existing().competitionId
+        && incoming().competitionCode == existing().competitionCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            incoming().registrationCode == existing().registrationCode
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'reviewedBy',
+              'reviewedAt',
+              'reviewNotes',
+              'updatedAt'
+            ])
+          ) || (
+            isValidNewRegistrationCode(incoming().registrationCode, existing().competitionCode)
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'registrationCode',
+              'updatedAt'
+            ])
+          )
+        )
+        && isAdmin();
+      allow delete: if isValidId(registrationId) && isAdmin();
+    }
+
+    // Email confirmation delivery status & admin retry tracking
+    match /email_delivery_status/{registrationId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(registrationId)
+        && isValidEmailDeliveryStatus(incoming())
+        && incoming().registrationId == registrationId
+        && incoming().attempts == 1
+        && incoming().lastAttemptAt == request.time
+        && exists(/databases/$(database)/documents/registrations/$(registrationId));
+      allow update: if isValidId(registrationId)
+        && isValidEmailDeliveryStatus(incoming())
+        && incoming().registrationId == existing().registrationId
+        && incoming().lastAttemptAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'provider',
+          'errorSummary',
+          'attempts',
+          'lastAttemptAt'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(registrationId) && isAdmin();
+    }
+
+    // Immutable one-vote-per-Google-account lock (zero PII, zero film selection)
+    match /short_film_voter_locks/{uid} {
+      allow get: if isValidId(uid) && ((isSignedIn() && request.auth.uid == uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isValidId(uid)
+        && isGoogleSignedIn()
+        && request.auth.uid == uid
+        && isValidShortFilmVoterLock(incoming())
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/short_film_votes/$(uid));
+      allow update: if false;
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // Immutable People's Choice ballot records (admin-only reads; zero public leakage of film choice)
+    match /short_film_votes/{uid} {
+      allow get: if isValidId(uid) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(uid)
+        && isGoogleSignedIn()
+        && request.auth.uid == uid
+        && isValidShortFilmVote(incoming())
+        && incoming().createdAt == request.time
+        && existsAfter(/databases/$(database)/documents/short_film_voter_locks/$(uid));
+      allow update: if false;
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    // Publicly readable Short Film voting schedule & theme config; admin-only writes
+    match /voting_config/{docId} {
+      allow get: if isValidId(docId) && docId == 'settings';
+      allow list: if false;
+      allow create: if isValidId(docId) && docId == 'settings'
+        && isValidVotingConfig(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(docId) && docId == 'settings'
+        && isValidVotingConfig(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'isOpen',
+          'manualPaused',
+          'opensAt',
+          'closesAt',
+          'eligibilityMode',
+          'themeLabel',
+          'themeTitle',
+          'themeAccentColor',
+          'themeSurfaceColor',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    // Publicly readable enabled Short Film submissions (drafts & judge scores isolated); admin-only writes
+    match /voting_films/{filmId} {
+      allow get: if isValidId(filmId) && (resource.data.enabled == true || isAdmin());
+      allow list: if resource.data.enabled == true || isAdmin();
+      allow create: if isValidId(filmId)
+        && isValidVotingFilm(incoming())
+        && incoming().id == filmId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(filmId)
+        && isValidVotingFilm(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'schoolName',
+          'schoolLogoUrl',
+          'title',
+          'description',
+          'thumbnailUrl',
+          'videoUrl',
+          'enabled',
+          'displayOrder',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(filmId) && isAdmin();
+    }
+
+    // Confidential official judges scores: strictly admin-only reads & writes
+    match /voting_film_scores/{filmId} {
+      allow get: if isValidId(filmId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(filmId)
+        && isValidVotingFilmScore(incoming())
+        && incoming().filmId == filmId
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && existsAfter(/databases/$(database)/documents/voting_films/$(filmId));
+      allow update: if isValidId(filmId)
+        && isValidVotingFilmScore(incoming())
+        && incoming().filmId == existing().filmId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'judgesScore',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(filmId) && isAdmin();
+    }
+
+    // Publicly readable eligible voting schools; admin-only writes
+    match /voting_schools/{schoolId} {
+      allow get: if isValidId(schoolId) && (resource.data.isEligible == true || isAdmin());
+      allow list: if resource.data.isEligible == true || isAdmin();
+      allow create: if isValidId(schoolId)
+        && isValidVotingSchool(incoming())
+        && incoming().id == schoolId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(schoolId)
+        && isValidVotingSchool(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'schoolName',
+          'normalizedName',
+          'logoUrl',
+          'isEligible',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(schoolId) && isAdmin();
+    }
+
+    // Uploaded thumbnails and school logos keyed by asset ID (no blanket list)
+    match /voting_media/{assetId} {
+      allow get: if isValidId(assetId);
+      allow list: if false;
+      allow create: if isValidId(assetId)
+        && isValidVotingMedia(incoming())
+        && incoming().id == assetId
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(assetId)
+        && isValidVotingMedia(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'kind',
+          'ownerId',
+          'mimeType',
+          'dataUrl',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(assetId) && isAdmin();
+    }
+
+    // FRAMEFORWARD centralized programme configuration; public get, admin-only writes
+    match /frameforward_config/{docId} {
+      allow get: if isValidId(docId) && docId == 'main';
+      allow list: if false;
+      allow create: if isValidId(docId) && docId == 'main'
+        && isValidFrameforwardConfig(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(docId) && docId == 'main'
+        && isValidFrameforwardConfig(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'projectName',
+          'tagline',
+          'description',
+          'coverImageUrl',
+          'introText',
+          'instructions',
+          'contactDetails',
+          'submissionOpenDate',
+          'submissionDeadline',
+          'firstWorkshopDate',
+          'workshopSummary',
+          'maxPhotographs',
+          'eligibleGrades',
+          'visibility',
+          'submissionStatus',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    // FRAMEFORWARD atomic sequential reference counter (FF-2027-XXXX), zero PII
+    match /frameforward_counters/{yearId} {
+      allow get: if isValidId(yearId) && yearId == '2027';
+      allow list: if isAdmin();
+      allow create: if isValidId(yearId) && yearId == '2027'
+        && isValidFrameforwardCounter(incoming())
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            incoming().lastSequence == 1
+            && existsAfter(/databases/$(database)/documents/frameforward_submissions/$(incoming().lastSubmissionId))
+          )
+        );
+      allow update: if isValidId(yearId) && yearId == '2027'
+        && isValidFrameforwardCounter(incoming())
+        && incoming().year == existing().year
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'lastSequence',
+          'lastSubmissionId',
+          'lastReferenceCode',
+          'updatedAt'
+        ])
+        && (
+          isAdmin()
+          || (
+            incoming().lastSequence == existing().lastSequence + 1
+            && existsAfter(/databases/$(database)/documents/frameforward_submissions/$(incoming().lastSubmissionId))
+          )
+        );
+      allow delete: if isValidId(yearId) && yearId == '2027' && isAdmin();
+    }
+
+    // FRAMEFORWARD student photography submissions (PII & reviewer notes strictly admin-only)
+    match /frameforward_submissions/{submissionId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(submissionId)
+        && isValidFrameforwardSubmission(incoming())
+        && incoming().id == submissionId
+        && incoming().status == 'Received'
+        && !('reviewerNotes' in incoming())
+        && !('reviewedBy' in incoming())
+        && !('reviewedAt' in incoming())
+        && incoming().submittedAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          !exists(/databases/$(database)/documents/frameforward_config/main)
+          || (
+            get(/databases/$(database)/documents/frameforward_config/main).data.visibility == 'published'
+            && get(/databases/$(database)/documents/frameforward_config/main).data.submissionStatus == 'open'
+          )
+        )
+        && existsAfter(/databases/$(database)/documents/frameforward_counters/2027)
+        && getAfter(/databases/$(database)/documents/frameforward_counters/2027).data.lastSubmissionId == submissionId
+        && getAfter(/databases/$(database)/documents/frameforward_counters/2027).data.lastReferenceCode == incoming().referenceCode;
+      allow update: if isValidId(submissionId)
+        && isValidFrameforwardSubmission(incoming())
+        && incoming().id == existing().id
+        && incoming().schoolName == existing().schoolName
+        && incoming().submittedAt == existing().submittedAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            incoming().referenceCode == existing().referenceCode
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status',
+              'reviewerNotes',
+              'reviewedBy',
+              'reviewedAt',
+              'updatedAt'
+            ])
+          ) || (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'referenceCode',
+              'updatedAt'
+            ])
+          )
+        )
+        && isAdmin();
+      allow delete: if isValidId(submissionId) && isAdmin();
+    }
+
+    // FRAMEFORWARD workshops (non-archived readable publicly; all admin-managed)
+    match /frameforward_workshops/{workshopId} {
+      allow get: if isValidId(workshopId) && (resource.data.status != 'Archived' || isAdmin());
+      allow list: if resource.data.status != 'Archived' || isAdmin();
+      allow create: if isValidId(workshopId)
+        && isValidFrameforwardWorkshop(incoming())
+        && incoming().id == workshopId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(workshopId)
+        && isValidFrameforwardWorkshop(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title',
+          'description',
+          'workshopDate',
+          'startTime',
+          'endTime',
+          'venue',
+          'imageUrl',
+          'instructor',
+          'capacity',
+          'status',
+          'additionalInstructions',
+          'displayOrder',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(workshopId) && isAdmin();
+    }
+
+    // FRAMEFORWARD workshop assignments & attendance records (strictly admin-only PII)
+    match /frameforward_participations/{participationId} {
+      allow get, list: if isAdmin();
+      allow create: if isValidId(participationId)
+        && isValidFrameforwardParticipation(incoming())
+        && incoming().id == participationId
+        && incoming().assignedAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin()
+        && exists(/databases/$(database)/documents/frameforward_workshops/$(incoming().workshopId))
+        && exists(/databases/$(database)/documents/frameforward_submissions/$(incoming().submissionId));
+      allow update: if isValidId(participationId)
+        && isValidFrameforwardParticipation(incoming())
+        && incoming().id == existing().id
+        && incoming().workshopId == existing().workshopId
+        && incoming().submissionId == existing().submissionId
+        && incoming().assignedAt == existing().assignedAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            incoming().referenceCode == existing().referenceCode
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'studentName',
+              'grade',
+              'contactNumber',
+              'email',
+              'assignmentStatus',
+              'attendanceStatus',
+              'notes',
+              'updatedAt',
+              'updatedBy'
+            ])
+          ) || (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'referenceCode',
+              'updatedAt',
+              'updatedBy'
+            ])
+          )
+        )
+        && isAdmin();
+      allow delete: if isValidId(participationId) && isAdmin();
+    }
+
+    // FRAMEFORWARD cover and workshop uploaded media assets keyed by asset ID
+    match /frameforward_media/{assetId} {
+      allow get: if isValidId(assetId);
+      allow list: if false;
+      allow create: if isValidId(assetId)
+        && isValidFrameforwardMedia(incoming())
+        && incoming().id == assetId
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(assetId)
+        && isValidFrameforwardMedia(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'kind',
+          'ownerId',
+          'mimeType',
+          'dataUrl',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(assetId) && isAdmin();
+    }
+
+    // Publicly readable Sponsors section settings; admin-only writes
+    match /sponsor_config/{docId} {
+      allow get: if isValidId(docId) && docId == 'settings';
+      allow list: if false;
+      allow create: if isValidId(docId) && docId == 'settings'
+        && isValidSponsorConfig(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(docId) && docId == 'settings'
+        && isValidSponsorConfig(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'sectionEnabled',
+          'sectionKicker',
+          'sectionTitle',
+          'sectionSubtitle',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    // Event sponsors and partners: public reads strictly restricted to published & active entries
+    match /sponsors/{sponsorId} {
+      allow get: if isValidId(sponsorId)
+        && (resource.data.publicVisible == true || isAdmin());
+      allow list: if resource.data.publicVisible == true || isAdmin();
+      allow create: if isValidId(sponsorId)
+        && isValidSponsorRecord(incoming())
+        && incoming().id == sponsorId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(sponsorId)
+        && isValidSponsorRecord(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name',
+          'category',
+          'tier',
+          'isMainSponsor',
+          'logoType',
+          'logoSymbol',
+          'logoUrl',
+          'logoSurface',
+          'websiteUrl',
+          'description',
+          'displayOrder',
+          'show',
+          'status',
+          'publicVisible',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(sponsorId) && isAdmin();
+    }
+
+    // Uploaded sponsor logo assets persisted in Firestore keyed by asset ID
+    match /sponsor_media/{assetId} {
+      allow get: if isValidId(assetId);
+      allow list: if false;
+      allow create: if isValidId(assetId)
+        && isValidSponsorMedia(incoming())
+        && incoming().id == assetId
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(assetId)
+        && isValidSponsorMedia(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'ownerId',
+          'mimeType',
+          'dataUrl',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isAdmin();
+      allow delete: if isValidId(assetId) && isAdmin();
+    }
+
+    // Publicly readable Contact Us page configuration & committee links; admin-only writes
+    match /contact_config/{docId} {
+      allow get: if isValidId(docId) && docId == 'main';
+      allow list: if false;
+      allow create: if isValidId(docId) && docId == 'main'
+        && isValidContactConfig(incoming())
+        && incoming().updatedAt == request.time
+        && isAdmin();
+      allow update: if isValidId(docId) && docId == 'main'
+        && isValidContactConfig(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'pageHeading',
+          'introDescription',
+          'contactSectionHeading',
+          'institutionName',
+          'institutionDescription',
+          'institutionLocation',
+          'emailAddress',
+          'instagramUrl',
+          'facebookUrl',
+          'whatsappUrl',
+          'youtubeUrl',
+          'ticName',
+          'ticDesignation',
+          'ticEmail',
+          'showEmail',
+          'showInstagram',
+          'showFacebook',
+          'showWhatsapp',
+          'showYoutube',
+          'showTic',
+          'committeeMembers',
+          'updatedAt',
+          'updatedBy'
+        ])
+        && isAdmin();
+      allow delete: if false;
+    }
+
+    // Startup Firestore connection check path
+    match /test/{docId} {
+      allow get: if isValidId(docId) && docId == 'connection';
+      allow list, write: if false;
+    }
+  }
+}

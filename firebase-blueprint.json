@@ -1,0 +1,1418 @@
+{
+  "entities": {
+    "SiteContent": {
+      "title": "SiteContent",
+      "description": "Global editable website content including event date, announcements, deadlines, timeline milestones, voting config, and contact details.",
+      "type": "object",
+      "properties": {
+        "eventDate": {
+          "type": "string",
+          "description": "ISO-8601 event timestamp in Asia/Colombo timezone or empty string.",
+          "maxLength": 64
+        },
+        "eventDateDisplay": {
+          "type": "string",
+          "description": "Human-readable event date label.",
+          "maxLength": 80
+        },
+        "venue": {
+          "type": "string",
+          "description": "Event venue name.",
+          "maxLength": 160
+        },
+        "announcement": {
+          "type": "string",
+          "description": "Optional site-wide event announcement text.",
+          "maxLength": 600
+        },
+        "registrationDeadlineText": {
+          "type": "string",
+          "description": "General registration deadline summary.",
+          "maxLength": 300
+        },
+        "sponsorInfo": {
+          "type": "string",
+          "description": "Optional sponsor notice text.",
+          "maxLength": 600
+        },
+        "contactEmail": {
+          "type": "string",
+          "description": "Optional contact email address.",
+          "maxLength": 160
+        },
+        "contactPhone": {
+          "type": "string",
+          "description": "Optional contact telephone number.",
+          "maxLength": 60
+        },
+        "shortFilmVotingFormUrl": {
+          "type": "string",
+          "description": "External Tally voting form URL or empty string.",
+          "maxLength": 500
+        },
+        "shortFilmVotingDeadline": {
+          "type": "string",
+          "description": "ISO-8601 voting deadline or empty string.",
+          "maxLength": 64
+        },
+        "timelineMilestones": {
+          "type": "array",
+          "description": "Ordered list of event timeline milestones."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "UID of admin who performed the update.",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "eventDate",
+        "eventDateDisplay",
+        "venue",
+        "announcement",
+        "registrationDeadlineText",
+        "sponsorInfo",
+        "contactEmail",
+        "contactPhone",
+        "shortFilmVotingFormUrl",
+        "shortFilmVotingDeadline",
+        "timelineMilestones",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "CompetitionRecord": {
+      "title": "CompetitionRecord",
+      "description": "Editable competition details, registration status, form link, and assigned guidelines PDF.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slug": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "index": {
+          "type": "string",
+          "maxLength": 10
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Intra-School", "Inter-School", "Intra-School & Inter-School"]
+        },
+        "participationType": {
+          "type": "string",
+          "enum": ["Individual", "Team"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Coming Soon", "Open", "Closed"]
+        },
+        "eligibleGrades": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "teamSize": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "schoolLimit": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "maxDuration": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "shortDescription": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "fullDescription": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "registrationProvider": {
+          "type": "string",
+          "enum": ["InfraX Portal", "Tally", "Google Forms", "External"]
+        },
+        "registrationFormUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "guidelinesDocId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "guidelinesPdfUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "rules": {
+          "type": "array"
+        },
+        "evaluationNotes": {
+          "type": "array"
+        },
+        "submissionNotice": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "deadlineNotice": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "theme": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "competitionDates": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "submissionDeadline": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "softwareRequirements": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "awards": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "submissionMethod": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "eligibilityNote": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "id",
+        "slug",
+        "index",
+        "title",
+        "category",
+        "participationType",
+        "status",
+        "eligibleGrades",
+        "teamSize",
+        "schoolLimit",
+        "maxDuration",
+        "shortDescription",
+        "fullDescription",
+        "registrationProvider",
+        "registrationFormUrl",
+        "guidelinesDocId",
+        "guidelinesPdfUrl",
+        "rules",
+        "evaluationNotes",
+        "submissionNotice",
+        "deadlineNotice",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "DocumentMeta": {
+      "title": "DocumentMeta",
+      "description": "Metadata for uploaded or linked PDF documents (competition guidelines or general event documents).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "scope": {
+          "type": "string",
+          "enum": ["competition", "general"]
+        },
+        "competitionId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "fileSize": {
+          "type": "number"
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": ["application/pdf"]
+        },
+        "chunkCount": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "scope",
+        "competitionId",
+        "fileName",
+        "fileSize",
+        "mimeType",
+        "chunkCount",
+        "createdAt",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "DocumentChunk": {
+      "title": "DocumentChunk",
+      "description": "Base64-encoded PDF slice belonging to a DocumentMeta record.",
+      "type": "object",
+      "properties": {
+        "documentId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "index": {
+          "type": "number"
+        },
+        "data": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 750000
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": ["documentId", "index", "data", "updatedBy"]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized InfraX administrator record.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "SchoolRecord": {
+      "title": "SchoolRecord",
+      "description": "Participating school entry in the admin-managed InfraX 2027 school directory.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "normalizedName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "isActive": {
+          "type": "boolean"
+        },
+        "isHostSchool": {
+          "type": "boolean"
+        },
+        "displayOrder": {
+          "type": "number"
+        },
+        "logoUrl": {
+          "type": "string",
+          "description": "Optional relative server URL for the school logo (/api/schools/{id}/logo).",
+          "maxLength": 512
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "normalizedName",
+        "isActive",
+        "isHostSchool",
+        "displayOrder",
+        "createdAt",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "RegistrationCounter": {
+      "title": "RegistrationCounter",
+      "description": "Per-competition sequential counter for atomic competition-code registration ID generation.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "enum": ["GD", "SF", "PD", "WD", "IQ", "DB", "VE"]
+        },
+        "competitionId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nextNumber": {
+          "type": "number"
+        },
+        "allocatedNumbers": {
+          "type": "array",
+          "description": "Sorted list of active registration sequence numbers for lowest-available ID reuse."
+        },
+        "lastRegistrationId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["code", "competitionId", "nextNumber", "lastRegistrationId", "updatedAt"]
+    },
+    "RegistrationLock": {
+      "title": "RegistrationLock",
+      "description": "PII-free deterministic uniqueness lock enforcing duplicate-email and per-school competition restrictions.",
+      "type": "object",
+      "properties": {
+        "lockType": {
+          "type": "string",
+          "enum": ["school_limit", "participant_comp"]
+        },
+        "competitionId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "schoolId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "registrationId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["lockType", "competitionId", "schoolId", "registrationId", "createdAt"]
+    },
+    "RegistrationRecord": {
+      "title": "RegistrationRecord",
+      "description": "Private participant or team registration record protected by admin-only read rules.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "registrationCode": {
+          "type": "string",
+          "maxLength": 32,
+          "pattern": "^(GD|SF|PD|WD|IQ|DB|VE) [1-9][0-9]*$"
+        },
+        "competitionId": {
+          "type": "string",
+          "enum": [
+            "graphic-design",
+            "short-film",
+            "presentation-design",
+            "web-design",
+            "ict-quiz",
+            "debate",
+            "video-editing"
+          ]
+        },
+        "competitionSlug": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "competitionTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "competitionCode": {
+          "type": "string",
+          "enum": ["GD", "SF", "PD", "WD", "IQ", "DB", "VE"]
+        },
+        "registrationCategory": {
+          "type": "string",
+          "enum": ["Intra-School", "Inter-School"]
+        },
+        "participationType": {
+          "type": "string",
+          "enum": ["Individual", "Team"]
+        },
+        "schoolId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "schoolName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "participantName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "participantEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 160
+        },
+        "participantGrade": {
+          "type": "number"
+        },
+        "participantPhone": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 30
+        },
+        "teamName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "teamMembers": {
+          "type": "array"
+        },
+        "teacherInCharge": {
+          "type": "object"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending Verification", "Verified", "Rejected", "Cancelled"]
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Authenticated Firebase UID of the student or team leader who submitted the registration.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "emailLockId": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "schoolLockId": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "reviewedBy": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "reviewedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reviewNotes": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "registrationCode",
+        "competitionId",
+        "competitionSlug",
+        "competitionTitle",
+        "competitionCode",
+        "registrationCategory",
+        "participationType",
+        "schoolId",
+        "schoolName",
+        "participantName",
+        "participantEmail",
+        "participantGrade",
+        "participantPhone",
+        "teamName",
+        "teamMembers",
+        "teacherInCharge",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "EmailDeliveryStatus": {
+      "title": "EmailDeliveryStatus",
+      "description": "Email confirmation delivery outcome and retry tracking for a registration.",
+      "type": "object",
+      "properties": {
+        "registrationId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Sent", "Failed", "Not Configured"]
+        },
+        "provider": {
+          "type": "string",
+          "enum": ["resend", "smtp", "none"]
+        },
+        "errorSummary": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "attempts": {
+          "type": "number"
+        },
+        "lastAttemptAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["registrationId", "status", "provider", "errorSummary", "attempts", "lastAttemptAt"]
+    },
+    "ShortFilmVoterLock": {
+      "title": "ShortFilmVoterLock",
+      "description": "Immutable PII-free voter lock keyed by Firebase Auth UID enforcing one vote per Google account without exposing film choice.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "createdAt"]
+    },
+    "ShortFilmVote": {
+      "title": "ShortFilmVote",
+      "description": "Immutable People's Choice short film vote record keyed by Firebase Auth UID (admin-only reads).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "maskedEmail": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "filmId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "filmTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "schoolName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "maskedEmail", "filmId", "filmTitle", "schoolName", "createdAt"]
+    },
+    "VotingConfig": {
+      "title": "VotingConfig",
+      "description": "Publicly readable Short Film People's Choice voting schedule, status, eligibility mode, and portal theme configuration.",
+      "type": "object",
+      "properties": {
+        "isOpen": {
+          "type": "boolean"
+        },
+        "manualPaused": {
+          "type": "boolean"
+        },
+        "opensAt": {
+          "type": "string",
+          "description": "ISO-8601 opening timestamp or empty string when unscheduled.",
+          "maxLength": 64
+        },
+        "closesAt": {
+          "type": "string",
+          "description": "ISO-8601 closing timestamp or empty string when unscheduled.",
+          "maxLength": 64
+        },
+        "eligibilityMode": {
+          "type": "string",
+          "enum": ["invited_school", "both", "approved_list", "invitation_code"]
+        },
+        "themeLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "themeTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "themeAccentColor": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "themeSurfaceColor": {
+          "type": "string",
+          "maxLength": 7,
+          "pattern": "^#[0-9A-Fa-f]{6}$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "isOpen",
+        "manualPaused",
+        "opensAt",
+        "closesAt",
+        "eligibilityMode",
+        "themeLabel",
+        "themeTitle",
+        "themeAccentColor",
+        "themeSurfaceColor",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "VotingFilm": {
+      "title": "VotingFilm",
+      "description": "Short film finalist entry displayed on the People's Choice voting portal (public metadata without unpublished judges scores).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "schoolName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "schoolLogoUrl": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "thumbnailUrl": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "videoUrl": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "displayOrder": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "id",
+        "schoolName",
+        "schoolLogoUrl",
+        "title",
+        "description",
+        "thumbnailUrl",
+        "videoUrl",
+        "enabled",
+        "displayOrder",
+        "createdAt",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "VotingFilmScore": {
+      "title": "VotingFilmScore",
+      "description": "Confidential official judges score for a short film entry, readable and writable only by administrators.",
+      "type": "object",
+      "properties": {
+        "filmId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "judgesScore": {
+          "type": "number"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["filmId", "judgesScore", "updatedAt", "updatedBy"]
+    },
+    "VotingSchool": {
+      "title": "VotingSchool",
+      "description": "Invited school record associated with the Short Film People's Choice gallery.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "schoolName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "normalizedName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "logoUrl": {
+          "type": "string",
+          "maxLength": 512
+        },
+        "isEligible": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": [
+        "id",
+        "schoolName",
+        "normalizedName",
+        "logoUrl",
+        "isEligible",
+        "createdAt",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "VotingMedia": {
+      "title": "VotingMedia",
+      "description": "Validated image asset (film thumbnail or school logo) persisted in Firestore for cross-environment rendering.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["thumbnail", "school_logo"]
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "mimeType": {
+          "type": "string",
+          "enum": ["image/jpeg", "image/png", "image/webp", "image/svg+xml"]
+        },
+        "dataUrl": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 750000
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        }
+      },
+      "required": ["id", "kind", "ownerId", "mimeType", "dataUrl", "updatedAt", "updatedBy"]
+    },
+    "FrameforwardConfig": {
+      "title": "FrameforwardConfig",
+      "description": "Centralized editable programme settings, identity, visibility, and submission status for FRAMEFORWARD.",
+      "type": "object",
+      "properties": {
+        "projectName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "tagline": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 800 },
+        "coverImageUrl": { "type": "string", "maxLength": 512 },
+        "introText": { "type": "string", "maxLength": 1200 },
+        "instructions": { "type": "string", "maxLength": 1200 },
+        "contactDetails": { "type": "string", "maxLength": 400 },
+        "submissionOpenDate": { "type": "string", "maxLength": 80 },
+        "submissionDeadline": { "type": "string", "maxLength": 80 },
+        "firstWorkshopDate": { "type": "string", "maxLength": 80 },
+        "workshopSummary": { "type": "string", "maxLength": 500 },
+        "maxPhotographs": { "type": "number" },
+        "eligibleGrades": { "type": "string", "maxLength": 120 },
+        "visibility": { "type": "string", "enum": ["published", "hidden"] },
+        "submissionStatus": { "type": "string", "enum": ["open", "closed"] },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" }
+      },
+      "required": [
+        "projectName",
+        "tagline",
+        "description",
+        "coverImageUrl",
+        "introText",
+        "instructions",
+        "contactDetails",
+        "submissionOpenDate",
+        "submissionDeadline",
+        "firstWorkshopDate",
+        "workshopSummary",
+        "maxPhotographs",
+        "eligibleGrades",
+        "visibility",
+        "submissionStatus",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "FrameforwardCounter": {
+      "title": "FrameforwardCounter",
+      "description": "Atomic sequential counter generating unique FF-2027-XXXX submission reference codes.",
+      "type": "object",
+      "properties": {
+        "year": { "type": "string", "enum": ["2027"] },
+        "lastSequence": { "type": "number" },
+        "lastSubmissionId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lastReferenceCode": { "type": "string", "maxLength": 24, "pattern": "^FF-2027-[0-9]{4,}$" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["year", "lastSequence", "lastSubmissionId", "lastReferenceCode", "updatedAt"]
+    },
+    "FrameforwardSubmission": {
+      "title": "FrameforwardSubmission",
+      "description": "Student photography submission record (private PII and internal reviewer notes readable/writable by admins only).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referenceCode": { "type": "string", "maxLength": 24, "pattern": "^FF-2027-[0-9]{4,}$" },
+        "fullName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "grade": { "type": "number", "description": "Eligible student grade integer (8–13)." },
+        "schoolName": { "type": "string", "enum": ["Bandaranayaka Maha Vidyalaya – Kegalle"] },
+        "contactNumber": { "type": "string", "minLength": 7, "maxLength": 30 },
+        "email": { "type": "string", "maxLength": 160 },
+        "driveFolderUrl": { "type": "string", "minLength": 25, "maxLength": 512 },
+        "photoDescription": { "type": "string", "maxLength": 600 },
+        "confirmedOriginal": { "type": "boolean" },
+        "confirmedPermission": { "type": "boolean" },
+        "status": {
+          "type": "string",
+          "enum": ["Received", "Under Review", "Shortlisted", "Selected", "Not Selected"]
+        },
+        "reviewerNotes": { "type": "string", "maxLength": 1000 },
+        "reviewedBy": { "type": "string", "maxLength": 160 },
+        "reviewedAt": { "type": "string", "format": "date-time" },
+        "submittedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "referenceCode",
+        "fullName",
+        "grade",
+        "schoolName",
+        "contactNumber",
+        "email",
+        "driveFolderUrl",
+        "photoDescription",
+        "confirmedOriginal",
+        "confirmedPermission",
+        "status",
+        "submittedAt",
+        "updatedAt"
+      ]
+    },
+    "FrameforwardWorkshop": {
+      "title": "FrameforwardWorkshop",
+      "description": "Workshop session scheduled under the FRAMEFORWARD photography initiative.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "description": { "type": "string", "maxLength": 1200 },
+        "workshopDate": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "startTime": { "type": "string", "maxLength": 40 },
+        "endTime": { "type": "string", "maxLength": 40 },
+        "venue": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "imageUrl": { "type": "string", "maxLength": 512 },
+        "instructor": { "type": "string", "maxLength": 120 },
+        "capacity": { "type": "number" },
+        "status": { "type": "string", "enum": ["Upcoming", "Ongoing", "Completed", "Archived"] },
+        "additionalInstructions": { "type": "string", "maxLength": 800 },
+        "displayOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" }
+      },
+      "required": [
+        "id",
+        "title",
+        "description",
+        "workshopDate",
+        "startTime",
+        "endTime",
+        "venue",
+        "imageUrl",
+        "instructor",
+        "capacity",
+        "status",
+        "additionalInstructions",
+        "displayOrder",
+        "createdAt",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "FrameforwardParticipation": {
+      "title": "FrameforwardParticipation",
+      "description": "Admin-managed workshop assignment and attendance tracking record linking a selected student submission to a workshop.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "workshopId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "submissionId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referenceCode": { "type": "string", "maxLength": 24, "pattern": "^FF-2027-[0-9]{4,}$" },
+        "studentName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "grade": { "type": "number", "description": "Eligible student grade integer (8–13)." },
+        "contactNumber": { "type": "string", "minLength": 7, "maxLength": 30 },
+        "email": { "type": "string", "maxLength": 160 },
+        "assignmentStatus": { "type": "string", "enum": ["Assigned", "Confirmed", "Waitlisted", "Removed"] },
+        "attendanceStatus": { "type": "string", "enum": ["Pending", "Present", "Absent", "Excused"] },
+        "notes": { "type": "string", "maxLength": 500 },
+        "assignedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" }
+      },
+      "required": [
+        "id",
+        "workshopId",
+        "submissionId",
+        "referenceCode",
+        "studentName",
+        "grade",
+        "contactNumber",
+        "email",
+        "assignmentStatus",
+        "attendanceStatus",
+        "notes",
+        "assignedAt",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "FrameforwardMedia": {
+      "title": "FrameforwardMedia",
+      "description": "Validated image asset (project cover or workshop visual) persisted in Firestore for cross-environment rendering.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "kind": { "type": "string", "enum": ["cover", "workshop"] },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mimeType": { "type": "string", "enum": ["image/jpeg", "image/png", "image/webp", "image/svg+xml"] },
+        "dataUrl": { "type": "string", "minLength": 10, "maxLength": 750000 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" }
+      },
+      "required": ["id", "kind", "ownerId", "mimeType", "dataUrl", "updatedAt", "updatedBy"]
+    },
+    "SponsorConfig": {
+      "title": "SponsorConfig",
+      "description": "Publicly readable Sponsors & Partners homepage section visibility and header settings.",
+      "type": "object",
+      "properties": {
+        "sectionEnabled": { "type": "boolean" },
+        "sectionKicker": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "sectionTitle": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "sectionSubtitle": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" }
+      },
+      "required": [
+        "sectionEnabled",
+        "sectionKicker",
+        "sectionTitle",
+        "sectionSubtitle",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "SponsorRecord": {
+      "title": "SponsorRecord",
+      "description": "Sponsor or event partner record with persistent logo reference, surface styling, category, and publication state.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "tier": { "type": "string", "enum": ["main", "partner"] },
+        "isMainSponsor": { "type": "boolean" },
+        "logoType": { "type": "string", "enum": ["symbol", "image"] },
+        "logoSymbol": { "type": "string", "maxLength": 40 },
+        "logoUrl": { "type": "string", "maxLength": 512 },
+        "logoSurface": { "type": "string", "enum": ["dark", "light"] },
+        "websiteUrl": { "type": "string", "maxLength": 512 },
+        "description": { "type": "string", "maxLength": 500 },
+        "displayOrder": { "type": "number" },
+        "show": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["published", "draft"] },
+        "publicVisible": {
+          "type": "boolean",
+          "description": "Derived server-enforced boolean equal to (show && status == 'published') enabling single-field indexed public queries."
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "tier",
+        "isMainSponsor",
+        "logoType",
+        "logoSymbol",
+        "logoUrl",
+        "logoSurface",
+        "websiteUrl",
+        "description",
+        "displayOrder",
+        "show",
+        "status",
+        "publicVisible",
+        "createdAt",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "SponsorMedia": {
+      "title": "SponsorMedia",
+      "description": "Validated uploaded sponsor/partner logo asset persisted in Firestore for permanent cross-deployment rendering.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mimeType": { "type": "string", "enum": ["image/jpeg", "image/png", "image/webp", "image/svg+xml"] },
+        "dataUrl": { "type": "string", "minLength": 10, "maxLength": 750000 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" }
+      },
+      "required": ["id", "ownerId", "mimeType", "dataUrl", "updatedAt", "updatedBy"]
+    },
+    "ContactConfig": {
+      "title": "ContactConfig",
+      "description": "Publicly readable Contact Us page configuration and organizing committee contact bearers (President, Secretary, Organizer, etc.).",
+      "type": "object",
+      "properties": {
+        "pageHeading": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "introDescription": { "type": "string", "maxLength": 500 },
+        "contactSectionHeading": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "institutionName": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "institutionDescription": { "type": "string", "maxLength": 250 },
+        "institutionLocation": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "emailAddress": { "type": "string", "maxLength": 120 },
+        "instagramUrl": { "type": "string", "maxLength": 300 },
+        "facebookUrl": { "type": "string", "maxLength": 300 },
+        "whatsappUrl": { "type": "string", "maxLength": 300 },
+        "youtubeUrl": { "type": "string", "maxLength": 300 },
+        "ticName": { "type": "string", "maxLength": 150 },
+        "ticDesignation": { "type": "string", "maxLength": 150 },
+        "ticEmail": { "type": "string", "maxLength": 120 },
+        "showEmail": { "type": "boolean" },
+        "showInstagram": { "type": "boolean" },
+        "showFacebook": { "type": "boolean" },
+        "showWhatsapp": { "type": "boolean" },
+        "showYoutube": { "type": "boolean" },
+        "showTic": { "type": "boolean" },
+        "committeeMembers": {
+          "type": "array",
+          "description": "Bounded list (<= 20) of organizing committee office bearers and optional WhatsApp contact numbers."
+        },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "updatedBy": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" }
+      },
+      "required": [
+        "pageHeading",
+        "introDescription",
+        "contactSectionHeading",
+        "institutionName",
+        "institutionDescription",
+        "institutionLocation",
+        "emailAddress",
+        "instagramUrl",
+        "facebookUrl",
+        "whatsappUrl",
+        "youtubeUrl",
+        "ticName",
+        "ticDesignation",
+        "ticEmail",
+        "showEmail",
+        "showInstagram",
+        "showFacebook",
+        "showWhatsapp",
+        "showYoutube",
+        "showTic",
+        "committeeMembers",
+        "updatedAt",
+        "updatedBy"
+      ]
+    }
+  },
+  "firestore": {
+    "/site_content/{docId}": {
+      "schema": { "$ref": "#/entities/SiteContent" },
+      "description": "Global editable InfraX event settings and announcements (primary document: 'main')."
+    },
+    "/competitions/{competitionId}": {
+      "schema": { "$ref": "#/entities/CompetitionRecord" },
+      "description": "Managed InfraX competition configurations and availability."
+    },
+    "/documents/{docId}": {
+      "schema": { "$ref": "#/entities/DocumentMeta" },
+      "description": "Metadata for uploaded PDF guidelines and general event documents."
+    },
+    "/document_chunks/{chunkId}": {
+      "schema": { "$ref": "#/entities/DocumentChunk" },
+      "description": "Chunked PDF payloads associated with documents/{docId}."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Allowlisted admin UIDs."
+    },
+    "/schools/{schoolId}": {
+      "schema": { "$ref": "#/entities/SchoolRecord" },
+      "description": "Admin-managed school directory powering registration selection."
+    },
+    "/registration_counters/{counterCode}": {
+      "schema": { "$ref": "#/entities/RegistrationCounter" },
+      "description": "Atomic sequential ID counters per competition."
+    },
+    "/registration_locks/{lockKey}": {
+      "schema": { "$ref": "#/entities/RegistrationLock" },
+      "description": "PII-free uniqueness lock documents preventing duplicate entries and per-school limit breaches."
+    },
+    "/registrations/{registrationId}": {
+      "schema": { "$ref": "#/entities/RegistrationRecord" },
+      "description": "Protected student and team registration records (admin-only reads)."
+    },
+    "/email_delivery_status/{registrationId}": {
+      "schema": { "$ref": "#/entities/EmailDeliveryStatus" },
+      "description": "Confirmation email delivery tracking and admin retry metadata."
+    },
+    "/short_film_voter_locks/{uid}": {
+      "schema": { "$ref": "#/entities/ShortFilmVoterLock" },
+      "description": "Immutable UID lock verifying whether a Google account has voted without leaking the selected film."
+    },
+    "/short_film_votes/{uid}": {
+      "schema": { "$ref": "#/entities/ShortFilmVote" },
+      "description": "Immutable People's Choice vote records readable only by admins."
+    },
+    "/voting_config/{docId}": {
+      "schema": { "$ref": "#/entities/VotingConfig" },
+      "description": "Short film voting opening/closing schedule, status, and theme settings (primary document: 'settings')."
+    },
+    "/voting_films/{filmId}": {
+      "schema": { "$ref": "#/entities/VotingFilm" },
+      "description": "Publicly readable enabled short film finalist metadata."
+    },
+    "/voting_film_scores/{filmId}": {
+      "schema": { "$ref": "#/entities/VotingFilmScore" },
+      "description": "Admin-only official judges scores isolated from public reads."
+    },
+    "/voting_schools/{schoolId}": {
+      "schema": { "$ref": "#/entities/VotingSchool" },
+      "description": "Eligible invited schools participating in Short Film voting."
+    },
+    "/voting_media/{assetId}": {
+      "schema": { "$ref": "#/entities/VotingMedia" },
+      "description": "Uploaded thumbnail and school logo assets keyed by ID."
+    },
+    "/frameforward_config/{docId}": {
+      "schema": { "$ref": "#/entities/FrameforwardConfig" },
+      "description": "Centralized FRAMEFORWARD initiative settings, visibility, and submission status (primary document: 'main')."
+    },
+    "/frameforward_counters/{yearId}": {
+      "schema": { "$ref": "#/entities/FrameforwardCounter" },
+      "description": "Atomic sequential counter issuing unique FF-2027-XXXX submission reference codes."
+    },
+    "/frameforward_submissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/FrameforwardSubmission" },
+      "description": "Private student photography submissions and internal committee review notes (admin-only reads/updates)."
+    },
+    "/frameforward_workshops/{workshopId}": {
+      "schema": { "$ref": "#/entities/FrameforwardWorkshop" },
+      "description": "Workshops managed under FRAMEFORWARD (non-archived readable publicly; all admin-managed)."
+    },
+    "/frameforward_participations/{participationId}": {
+      "schema": { "$ref": "#/entities/FrameforwardParticipation" },
+      "description": "Admin-only workshop assignments and attendance sheets for selected participants."
+    },
+    "/frameforward_media/{assetId}": {
+      "schema": { "$ref": "#/entities/FrameforwardMedia" },
+      "description": "Uploaded cover and workshop media assets keyed by asset ID."
+    },
+    "/sponsor_config/{docId}": {
+      "schema": { "$ref": "#/entities/SponsorConfig" },
+      "description": "Sponsors & Partners homepage section visibility and editorial heading settings (primary document: 'settings')."
+    },
+    "/sponsors/{sponsorId}": {
+      "schema": { "$ref": "#/entities/SponsorRecord" },
+      "description": "Admin-managed event sponsors and partners (only active published records readable publicly)."
+    },
+    "/sponsor_media/{assetId}": {
+      "schema": { "$ref": "#/entities/SponsorMedia" },
+      "description": "Uploaded sponsor logo image assets persisted in Cloud Firestore keyed by asset ID."
+    },
+    "/contact_config/{docId}": {
+      "schema": { "$ref": "#/entities/ContactConfig" },
+      "description": "Public Contact Us page configuration and organizing committee contact points (primary document: 'main')."
+    },
+    "/test/{docId}": {
+      "schema": { "$ref": "#/entities/SiteContent" },
+      "description": "Startup Firestore connection validation path."
+    }
+  }
+}

@@ -1,0 +1,23 @@
+# ============================================================================
+# INFRAX 2027 — /api Apache Protection & Routing
+# ============================================================================
+
+Options -Indexes -MultiViews
+
+<IfModule mod_setenvif.c>
+  SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Preserve Firebase / Bearer Authorization header on cPanel CGI / PHP-FPM
+  RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+  # Deny direct web access to internal PHP directories
+  RewriteRule ^(config|includes|modules)(/|$) - [F,L]
+
+  # Dispatch all requests inside /api/* through index.php
+  RewriteCond %{REQUEST_URI} !/index\.php$ [NC]
+  RewriteRule ^ index.php [L,QSA]
+</IfModule>
